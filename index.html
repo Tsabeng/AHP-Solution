@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AHP — Aide à la Décision</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #141720;
+    --surface2: #1c2030;
+    --border: #2a3045;
+    --accent: #6ee7b7;
+    --accent2: #818cf8;
+    --accent3: #f59e0b;
+    --danger: #f87171;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --text-dim: #94a3b8;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(110,231,183,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(110,231,183,0.03) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; z-index: 0; }
+  .app { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 32px 20px 80px; }
+  header { text-align: center; margin-bottom: 52px; padding-top: 20px; }
+  .logo-badge { display: inline-block; background: linear-gradient(135deg, var(--accent2), var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 12px; }
+  h1 { font-family: 'DM Serif Display', serif; font-size: clamp(36px, 6vw, 60px); line-height: 1.1; background: linear-gradient(135deg, #fff 30%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 12px; }
+  header p { color: var(--text-dim); font-size: 15px; font-weight: 300; max-width: 500px; margin: 0 auto; line-height: 1.6; }
+  .steps-nav { display: flex; align-items: center; margin-bottom: 40px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 6px; overflow-x: auto; }
+  .step-btn { flex: 1; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 10px; border: none; background: transparent; color: var(--text-muted); font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; white-space: nowrap; min-width: 90px; justify-content: center; }
+  .step-btn .num { width: 22px; height: 22px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-family: 'DM Mono', monospace; flex-shrink: 0; transition: all 0.2s; }
+  .step-btn.active { background: var(--surface2); color: var(--text); }
+  .step-btn.active .num { background: var(--accent); color: #000; }
+  .step-btn.done { color: var(--accent); }
+  .step-btn.done .num { background: var(--accent); color: #000; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 28px; margin-bottom: 20px; }
+  .card-title { font-family: 'DM Serif Display', serif; font-size: 22px; margin-bottom: 6px; }
+  .card-sub { color: var(--text-muted); font-size: 13px; margin-bottom: 24px; line-height: 1.5; }
+  label { display: block; font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text-dim); margin-bottom: 6px; }
+  input[type="text"], input[type="number"], select, textarea { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-family: 'Outfit', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  .row { display: flex; gap: 12px; align-items: flex-end; }
+  .row > * { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; border-radius: 10px; border: none; font-family: 'Outfit', sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: #4ade80; transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent2); }
+  .btn-lg { padding: 14px 32px; font-size: 16px; border-radius: 12px; }
+  .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 13px; }
+  .chip .rm { cursor: pointer; color: var(--text-muted); font-size: 16px; line-height: 1; transition: color 0.2s; }
+  .chip .rm:hover { color: var(--danger); }
+  .type-badge { font-size: 10px; font-family: 'DM Mono', monospace; padding: 2px 6px; border-radius: 4px; }
+  .type-num { background: rgba(99,102,241,0.2); color: var(--accent2); }
+  .type-cat { background: rgba(245,158,11,0.2); color: var(--accent3); }
+  .table-wrap { overflow-x: auto; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--surface2); padding: 10px 12px; text-align: center; color: var(--text-dim); font-weight: 500; font-size: 12px; border: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 8px 10px; border: 1px solid var(--border); text-align: center; vertical-align: middle; }
+  td.diagonal { background: var(--surface2); color: var(--text-muted); font-family: 'DM Mono', monospace; }
+  td.reciprocal { background: rgba(110,231,183,0.05); color: var(--accent); font-family: 'DM Mono', monospace; font-size: 12px; }
+  td select { background: transparent; border: none; color: var(--accent3); font-family: 'DM Mono', monospace; font-size: 13px; padding: 4px; cursor: pointer; width: 80px; }
+  td select:focus { outline: none; }
+  .scale-ref { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 12px; }
+  .scale-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 11px; }
+  .scale-val { font-family: 'DM Mono', monospace; font-size: 16px; color: var(--accent); font-weight: 500; display: block; margin-bottom: 2px; }
+  .scale-label { color: var(--text-muted); }
+  .result-card { border-radius: 16px; padding: 24px; margin-bottom: 16px; }
+  .result-winner { background: linear-gradient(135deg, rgba(110,231,183,0.12), rgba(110,231,183,0.04)); border: 1px solid rgba(110,231,183,0.3); }
+  .result-inconsistent { background: linear-gradient(135deg, rgba(248,113,113,0.12), rgba(248,113,113,0.04)); border: 1px solid rgba(248,113,113,0.3); }
+  .result-consistent { background: linear-gradient(135deg, rgba(129,140,248,0.12), rgba(129,140,248,0.04)); border: 1px solid rgba(129,140,248,0.3); }
+  .winner-label { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 2px; color: var(--accent); text-transform: uppercase; margin-bottom: 8px; }
+  .winner-name { font-family: 'DM Serif Display', serif; font-size: 32px; color: var(--accent); margin-bottom: 4px; }
+  .bar-chart { margin-top: 8px; }
+  .bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .bar-label { min-width: 110px; font-size: 13px; text-align: right; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { flex: 1; height: 28px; background: var(--surface2); border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; transition: width 0.8s cubic-bezier(0.16,1,0.3,1); display: flex; align-items: center; padding-left: 10px; font-size: 12px; font-family: 'DM Mono', monospace; color: #000; font-weight: 500; }
+  .bar-rank { min-width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; font-family: 'DM Mono', monospace; }
+  .weights-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-top: 12px; }
+  .weight-item { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .weight-val { font-family: 'DM Mono', monospace; font-size: 22px; color: var(--accent2); font-weight: 500; }
+  .weight-name { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .alert { border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; display: flex; gap: 10px; align-items: flex-start; }
+  .alert-err { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--danger); }
+  .alt-scores-grid { display: grid; gap: 12px; margin-top: 12px; }
+  .alt-score-row { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .alt-score-name { font-weight: 600; font-size: 14px; margin-bottom: 12px; }
+  .scores-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .score-field label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .cat-vals-section { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-top: 12px; }
+  .cat-vals-title { font-size: 12px; font-weight: 600; color: var(--accent3); margin-bottom: 10px; font-family: 'DM Mono', monospace; }
+  .ci-detail { font-family: 'DM Mono', monospace; font-size: 13px; line-height: 2; }
+  .ci-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .ci-row:last-child { border-bottom: none; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .mt-8 { margin-top: 8px; }
+  .mt-16 { margin-top: 16px; }
+  .mt-24 { margin-top: 24px; }
+  .text-muted { color: var(--text-muted); }
+  .text-sm { font-size: 13px; }
+  @media (max-width: 600px) { .row { flex-direction: column; } .step-btn span { display: none; } h1 { font-size: 32px; } }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="logo-badge">Aide Multicritère à la Décision</div>
+    <h1>Processus AHP</h1>
+    <p>Analytical Hierarchy Process — structurez vos décisions complexes, comparez vos critères et identifiez la meilleure alternative.</p>
+  </header>
+
+  <div class="steps-nav">
+    <button class="step-btn active" onclick="goTo(0)" id="nav0"><span class="num">1</span><span>Objectif</span></button>
+    <button class="step-btn" onclick="goTo(1)" id="nav1"><span class="num">2</span><span>Critères</span></button>
+    <button class="step-btn" onclick="goTo(2)" id="nav2"><span class="num">3</span><span>Alternatives</span></button>
+    <button class="step-btn" onclick="goTo(3)" id="nav3"><span class="num">4</span><span>Comparaison</span></button>
+    <button class="step-btn" onclick="goTo(4)" id="nav4"><span class="num">5</span><span>Résultats</span></button>
+  </div>
+
+  <!-- PAGE 0 : Objectif -->
+  <div class="page active" id="page0">
+    <div class="card">
+      <div class="card-title">Définir l'objectif de décision</div>
+      <div class="card-sub">Quelle décision souhaitez-vous prendre ? Cet objectif constitue le sommet de la hiérarchie AHP.</div>
+      <label>Objectif / But</label>
+      <input type="text" id="goalInput" placeholder="Ex : Choisir le meilleur ordinateur portable pour le travail" />
+    </div>
+    <div style="text-align:right;margin-top:16px">
+      <button class="btn btn-primary btn-lg" onclick="goTo(1)">Définir les critères →</button>
+    </div>
+  </div>
+
+  <!-- PAGE 1 : Critères -->
+  <div class="page" id="page1">
+    <div class="card">
+      <div class="card-title">Définir les critères</div>
+      <div class="card-sub">Ajoutez les critères d'évaluation de vos alternatives. Un critère peut être <strong style="color:var(--accent2)">numérique</strong> (valeur directe) ou <strong style="color:var(--accent3)">catégoriel</strong> (niveaux de préférence prédéfinis avec scores associés).</div>
+      <div class="row">
+        <div>
+          <label>Nom du critère</label>
+          <input type="text" id="critName" placeholder="Ex : Prix, Performance, Autonomie…" />
+        </div>
+        <div style="flex:0 0 160px">
+          <label>Type</label>
+          <select id="critType">
+            <option value="num">Numérique</option>
+            <option value="cat">Catégoriel</option>
+          </select>
+        </div>
+        <div style="flex:0 0 auto;padding-bottom:1px">
+          <button class="btn btn-primary" onclick="addCriterion()">+ Ajouter</button>
+        </div>
+      </div>
+      <div id="catValSection" style="display:none" class="cat-vals-section mt-8">
+        <div class="cat-vals-title">⚙ Valeurs catégorielles &amp; scores (ordre décroissant de préférence)</div>
+        <input type="text" id="catVals" placeholder="Ex : Excellent=10, Bon=7, Moyen=4, Faible=1" />
+        <div class="text-sm text-muted mt-8">Format : Libellé=Score, Libellé=Score … (score plus élevé = meilleur)</div>
+      </div>
+      <div id="criteriaList" class="chip-list"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:16px">
+      <button class="btn btn-secondary" onclick="goTo(0)">← Retour</button>
+      <button class="btn btn-primary btn-lg" onclick="goTo(2)">Définir les alternatives →</button>
+    </div>
+  </div>
+
+  <!-- PAGE 2 : Alternatives -->
+  <div class="page" id="page2">
+    <div class="card">
+      <div class="card-title">Définir les alternatives</div>
+      <div class="card-sub">Ajoutez les alternatives à évaluer, puis saisissez leurs scores pour chaque critère.</div>
+      <div class="row">
+        <div>
+          <label>Nom de l'alternative</label>
+          <input type="text" id="altName" placeholder="Ex : Dell XPS 15, MacBook Pro…" />
+        </div>
+        <div style="flex:0 0 auto;padding-bottom:1px">
+          <button class="btn btn-primary" onclick="addAlternative()">+ Ajouter</button>
+        </div>
+      </div>
+      <div id="altList" class="chip-list"></div>
+    </div>
+    <div id="scoresSection" class="card" style="display:none">
+      <div class="card-title">Saisir les scores</div>
+      <div class="card-sub">Attribuez un score à chaque alternative pour chaque critère. Pour les critères catégoriels, sélectionnez le niveau approprié.</div>
+      <div id="altScoresGrid" class="alt-scores-grid"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:16px">
+      <button class="btn btn-secondary" onclick="goTo(1)">← Retour</button>
+      <button class="btn btn-primary btn-lg" onclick="goTo(3)">Comparaison par paires →</button>
+    </div>
+  </div>
+
+  <!-- PAGE 3 : Matrice de comparaison -->
+  <div class="page" id="page3">
+    <div class="card">
+      <div class="card-title">Matrice de comparaison par paires</div>
+      <div class="card-sub">Comparez chaque paire de critères selon l'échelle de Saaty. Pour chaque cellule (ligne vs colonne), indiquez l'importance relative du critère de la ligne par rapport à celui de la colonne. Les réciproques sont calculées automatiquement.</div>
+      <div class="scale-ref">
+        <div class="scale-item"><span class="scale-val">1</span><span class="scale-label">Égale importance</span></div>
+        <div class="scale-item"><span class="scale-val">3</span><span class="scale-label">Légèrement supérieur</span></div>
+        <div class="scale-item"><span class="scale-val">5</span><span class="scale-label">Fortement supérieur</span></div>
+        <div class="scale-item"><span class="scale-val">7</span><span class="scale-label">Très fortement supérieur</span></div>
+        <div class="scale-item"><span class="scale-val">9</span><span class="scale-label">Absolument supérieur</span></div>
+        <div class="scale-item"><span class="scale-val">2,4,6,8</span><span class="scale-label">Valeurs intermédiaires</span></div>
+      </div>
+      <div class="table-wrap mt-24">
+        <table id="pairwiseTable"></table>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:16px">
+      <button class="btn btn-secondary" onclick="goTo(2)">← Retour</button>
+      <button class="btn btn-primary btn-lg" onclick="computeAHP()">Calculer les résultats →</button>
+    </div>
+  </div>
+
+  <!-- PAGE 4 : Résultats -->
+  <div class="page" id="page4">
+    <div id="resultsContent"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:24px">
+      <button class="btn btn-secondary" onclick="goTo(3)">← Retour à la comparaison</button>
+      <button class="btn btn-secondary" onclick="resetAll()">↺ Recommencer</button>
+    </div>
+  </div>
+
+</div>
+<script>
+const RI = {1:0,2:0,3:0.58,4:0.90,5:1.12,6:1.24,7:1.32,8:1.41,9:1.45,10:1.49};
+let state = { goal:'', criteria:[], alternatives:[], scores:{}, matrix:[] };
+
+function goTo(n) {
+  document.querySelectorAll('.page').forEach((p,i) => p.classList.toggle('active', i===n));
+  document.querySelectorAll('.step-btn').forEach((b,i) => {
+    b.classList.remove('active','done');
+    if(i===n) b.classList.add('active');
+    else if(i<n) b.classList.add('done');
+  });
+  if(n===3) buildPairwiseTable();
+  if(n===2) buildScoresGrid();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+document.getElementById('critType').addEventListener('change', function(){
+  document.getElementById('catValSection').style.display = this.value==='cat' ? 'block' : 'none';
+});
+
+function addCriterion() {
+  const name = document.getElementById('critName').value.trim();
+  const type = document.getElementById('critType').value;
+  if(!name) return alert('Veuillez saisir un nom de critère.');
+  let catVals = [];
+  if(type==='cat') {
+    const raw = document.getElementById('catVals').value.trim();
+    if(!raw) return alert('Veuillez saisir les valeurs catégorielles pour ce critère.');
+    catVals = raw.split(',').map(s => { const p=s.split('='); return {label:p[0].trim(),score:parseFloat(p[1])||0}; });
+  }
+  state.criteria.push({name,type,catVals});
+  document.getElementById('critName').value='';
+  document.getElementById('catVals').value='';
+  document.getElementById('catValSection').style.display='none';
+  document.getElementById('critType').value='num';
+  renderCriteriaList();
+}
+
+function removeCriterion(i) { state.criteria.splice(i,1); renderCriteriaList(); }
+
+function renderCriteriaList() {
+  document.getElementById('criteriaList').innerHTML = state.criteria.map((c,i) => `
+    <div class="chip">
+      <span class="type-badge ${c.type==='num'?'type-num':'type-cat'}">${c.type==='num'?'num':'cat'}</span>
+      ${esc(c.name)}
+      ${c.type==='cat'?`<span class="text-muted text-sm">(${c.catVals.map(v=>v.label).join(', ')})</span>`:''}
+      <span class="rm" onclick="removeCriterion(${i})">×</span>
+    </div>`).join('');
+}
+
+function addAlternative() {
+  const name = document.getElementById('altName').value.trim();
+  if(!name) return alert("Veuillez saisir un nom d'alternative.");
+  state.alternatives.push({name});
+  document.getElementById('altName').value='';
+  renderAltList(); buildScoresGrid();
+}
+
+function removeAlternative(i) { state.alternatives.splice(i,1); delete state.scores[i]; renderAltList(); buildScoresGrid(); }
+
+function renderAltList() {
+  document.getElementById('altList').innerHTML = state.alternatives.map((a,i) =>
+    `<div class="chip">${esc(a.name)}<span class="rm" onclick="removeAlternative(${i})">×</span></div>`).join('');
+}
+
+function buildScoresGrid() {
+  const sec = document.getElementById('scoresSection');
+  if(!state.alternatives.length || !state.criteria.length) { sec.style.display='none'; return; }
+  sec.style.display='block';
+  document.getElementById('altScoresGrid').innerHTML = state.alternatives.map((alt,ai) => `
+    <div class="alt-score-row">
+      <div class="alt-score-name">▸ ${esc(alt.name)}</div>
+      <div class="scores-grid">
+        ${state.criteria.map((crit,ci) => `
+          <div class="score-field">
+            <label>${esc(crit.name)}</label>
+            ${crit.type==='num'
+              ? `<input type="number" id="sc_${ai}_${ci}" placeholder="0" value="${getSc(ai,ci)}" onchange="setSc(${ai},${ci},this.value)"/>`
+              : `<select id="sc_${ai}_${ci}" onchange="setSc(${ai},${ci},this.value)">
+                   ${crit.catVals.map(v=>`<option value="${v.score}" ${getSc(ai,ci)==v.score?'selected':''}>${esc(v.label)} (${v.score})</option>`).join('')}
+                 </select>`}
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function getSc(ai,ci) { return state.scores[ai]&&state.scores[ai][ci]!==undefined?state.scores[ai][ci]:''; }
+function setSc(ai,ci,v) { if(!state.scores[ai]) state.scores[ai]={}; state.scores[ai][ci]=parseFloat(v)||0; }
+
+function buildPairwiseTable() {
+  const n=state.criteria.length;
+  if(n<2){ document.getElementById('pairwiseTable').innerHTML='<tr><td style="padding:20px;color:var(--text-muted)">Ajoutez au moins 2 critères d\'abord.</td></tr>'; return; }
+  if(state.matrix.length!==n)
+    state.matrix=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:(state.matrix[i]&&state.matrix[i][j]?state.matrix[i][j]:1)));
+
+  const opts=[1/9,1/8,1/7,1/6,1/5,1/4,1/3,1/2,1,2,3,4,5,6,7,8,9];
+  const fmt=v=>{ const f=[[1/9,'1/9'],[1/8,'1/8'],[1/7,'1/7'],[1/6,'1/6'],[1/5,'1/5'],[1/4,'1/4'],[1/3,'1/3'],[1/2,'1/2']]; for(const[fv,fl]of f)if(Math.abs(v-fv)<0.001)return fl; return v.toFixed(v<1?3:0); };
+
+  let h='<thead><tr><th></th>';
+  state.criteria.forEach(c=>{ h+=`<th>${esc(c.name)}</th>`; });
+  h+='</tr></thead><tbody>';
+  for(let i=0;i<n;i++){
+    h+=`<tr><th style="text-align:left;padding-left:10px">${esc(state.criteria[i].name)}</th>`;
+    for(let j=0;j<n;j++){
+      if(i===j) h+=`<td class="diagonal">1</td>`;
+      else if(i>j) h+=`<td class="reciprocal" id="rc_${i}_${j}">${fmt(1/state.matrix[j][i])}</td>`;
+      else {
+        h+=`<td><select onchange="upM(${i},${j},this.value)">`;
+        opts.forEach(v=>{ h+=`<option value="${v}" ${Math.abs(v-state.matrix[i][j])<0.001?'selected':''}>${fmt(v)}</option>`; });
+        h+=`</select></td>`;
+      }
+    }
+    h+='</tr>';
+  }
+  h+='</tbody>';
+  document.getElementById('pairwiseTable').innerHTML=h;
+}
+
+function upM(i,j,val){
+  state.matrix[i][j]=parseFloat(val); state.matrix[j][i]=1/parseFloat(val);
+  const fmt=v=>{ const f=[[1/9,'1/9'],[1/8,'1/8'],[1/7,'1/7'],[1/6,'1/6'],[1/5,'1/5'],[1/4,'1/4'],[1/3,'1/3'],[1/2,'1/2']]; for(const[fv,fl]of f)if(Math.abs(v-fv)<0.001)return fl; return v.toFixed(v<1?3:0); };
+  const el=document.getElementById(`rc_${j}_${i}`); if(el) el.textContent=fmt(1/parseFloat(val));
+}
+
+function computeAHP(){
+  const n=state.criteria.length, nA=state.alternatives.length;
+  if(n<2) return alert('Veuillez définir au moins 2 critères.');
+  if(nA<2) return alert('Veuillez définir au moins 2 alternatives.');
+  const M=state.matrix;
+  const cs=Array(n).fill(0);
+  for(let i=0;i<n;i++) for(let j=0;j<n;j++) cs[j]+=M[i][j];
+  const norm=M.map((row,i)=>row.map((v,j)=>v/cs[j]));
+  const w=norm.map(row=>row.reduce((a,b)=>a+b,0)/n);
+  const lmax=cs.reduce((s,c,j)=>s+c*w[j],0);
+  const CI=(lmax-n)/(n-1);
+  const ri=RI[n]||1.49;
+  const CR=ri===0?0:CI/ri;
+  const ok=CR<=0.10;
+
+  const ns=[];
+  for(let ci=0;ci<n;ci++){
+    const raw=state.alternatives.map((_,ai)=>{ const s=state.scores[ai]&&state.scores[ai][ci]!==undefined?parseFloat(state.scores[ai][ci]):0; return isNaN(s)?0:s; });
+    const tot=raw.reduce((a,b)=>a+b,0);
+    ns.push(tot===0?raw.map(()=>1/nA):raw.map(v=>v/tot));
+  }
+  const fs=state.alternatives.map((_,ai)=>w.reduce((s,wt,ci)=>s+wt*ns[ci][ai],0));
+  const ranked=state.alternatives.map((a,i)=>({name:a.name,score:fs[i]})).sort((a,b)=>b.score-a.score);
+  renderResults({w,lmax,CI,CR,ok,ranked,n});
+  goTo(4);
+}
+
+function renderResults({w,lmax,CI,CR,ok,ranked,n}){
+  const cols=['#6ee7b7','#818cf8','#f59e0b','#f87171','#34d399','#a78bfa'];
+  const goal=document.getElementById('goalInput').value||'Meilleure alternative';
+  let h='';
+
+  h+=`<div class="card" style="margin-bottom:20px">
+    <div style="font-size:12px;color:var(--text-muted);font-family:'DM Mono',monospace;letter-spacing:2px;margin-bottom:4px">OBJECTIF</div>
+    <div style="font-family:'DM Serif Display',serif;font-size:24px">${esc(goal)}</div>
+  </div>`;
+
+  if(ok){
+    h+=`<div class="result-card result-consistent" style="margin-bottom:20px">
+      <div style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--accent2);margin-bottom:8px">✓ VÉRIFICATION DE COHÉRENCE : RÉUSSIE</div>
+      <div class="ci-detail">
+        <div class="ci-row"><span>λ<sub>max</sub></span><span>${lmax.toFixed(4)}</span></div>
+        <div class="ci-row"><span>Indice de cohérence (IC)</span><span>${CI.toFixed(4)}</span></div>
+        <div class="ci-row"><span>Indice aléatoire (IA) pour n=${n}</span><span>${RI[n]||'≈1.49'}</span></div>
+        <div class="ci-row"><span>Ratio de cohérence (RC)</span><span style="color:var(--accent)">${(CR*100).toFixed(2)}% ≤ 10% ✓</span></div>
+      </div>
+    </div>`;
+  } else {
+    h+=`<div class="result-card result-inconsistent" style="margin-bottom:20px">
+      <div style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--danger);margin-bottom:8px">✗ MATRICE INCOHÉRENTE — RÉSULTATS NON FIABLES</div>
+      <div class="ci-detail">
+        <div class="ci-row"><span>Ratio de cohérence (RC)</span><span style="color:var(--danger)">${(CR*100).toFixed(2)}% > 10% ✗</span></div>
+        <div class="ci-row"><span>λ<sub>max</sub></span><span>${lmax.toFixed(4)}</span></div>
+        <div class="ci-row"><span>Indice de cohérence (IC)</span><span>${CI.toFixed(4)}</span></div>
+      </div>
+      <div class="alert alert-err" style="margin-top:12px">
+        <span>⚠</span>
+        <div>
+          <strong>Raison de l'incohérence :</strong> Vos comparaisons par paires ne respectent pas la transitivité logique.
+          Par exemple, si le critère A est jugé 3× plus important que B, et B 2× plus important que C,
+          alors A devrait être ~6× plus important que C. Toute violation de cette règle élève le RC au-dessus de 10 %.<br><br>
+          <strong>Comment corriger :</strong> Revenez à l'étape 4 et révisez vos jugements pour les rendre transitifs et cohérents.
+          Les résultats ci-dessous sont affichés à titre indicatif uniquement.
+        </div>
+      </div>
+    </div>`;
+  }
+
+  if(ok){
+    h+=`<div class="result-card result-winner" style="margin-bottom:20px">
+      <div class="winner-label">🏆 Meilleure alternative</div>
+      <div class="winner-name">${esc(ranked[0].name)}</div>
+      <div style="color:var(--text-dim);font-size:14px">Score global : <span style="font-family:'DM Mono',monospace;color:var(--accent)">${(ranked[0].score*100).toFixed(2)}%</span></div>
+    </div>`;
+  }
+
+  h+=`<div class="card" style="margin-bottom:20px">
+    <div class="card-title">Classement des alternatives</div>
+    <div class="bar-chart mt-16">`;
+  ranked.forEach((alt,idx)=>{
+    const pct=(alt.score/ranked[0].score*100).toFixed(1);
+    const col=cols[idx%cols.length];
+    h+=`<div class="bar-row">
+      <div class="bar-label">${esc(alt.name)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col}">${(alt.score*100).toFixed(2)}%</div></div>
+      <div class="bar-rank" style="background:${col};color:#000">#${idx+1}</div>
+    </div>`;
+  });
+  h+=`</div></div>`;
+
+  h+=`<div class="card">
+    <div class="card-title">Poids des critères</div>
+    <div style="color:var(--text-muted);font-size:13px;margin-bottom:16px">Importance relative de chaque critère, issue de la matrice de comparaison par paires.</div>
+    <div class="weights-grid">`;
+  w.forEach((wt,i)=>{
+    h+=`<div class="weight-item"><div class="weight-val">${(wt*100).toFixed(1)}%</div><div class="weight-name">${esc(state.criteria[i].name)}</div></div>`;
+  });
+  h+=`</div></div>`;
+  document.getElementById('resultsContent').innerHTML=h;
+}
+
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function resetAll(){
+  state={goal:'',criteria:[],alternatives:[],scores:{},matrix:[]};
+  document.getElementById('goalInput').value='';
+  renderCriteriaList(); renderAltList();
+  document.getElementById('scoresSection').style.display='none';
+  document.getElementById('resultsContent').innerHTML='';
+  goTo(0);
+}
+</script>
+</body>
+</html>
